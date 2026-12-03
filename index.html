@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b6e79">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الدراسات العليا">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>لوحة نماذج الدراسات العليا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; }
+[hidden] { display: none !important; }
+
+/* Layout: tab bar (overview + one tab per Google Form), overview is a grid of form cards, each tab has KPIs, clickable facets and a people list. */
+:root {
+  --bg: #f2f5f8;
+  --surface: #ffffff;
+  --fg: #14202e;
+  --muted: #5a6a7c;
+  --line: #dce3ea;
+  --accent: #0b6e79;
+  --accent-soft: #d8edef;
+  --accent-ink: #ffffff;
+  --track: #e4eaf0;
+  --warn-bg: #fdf1dc;
+  --warn-fg: #7a4b05;
+  --font: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d141c;
+    --surface: #16202b;
+    --fg: #e7eef5;
+    --muted: #94a4b6;
+    --line: #263341;
+    --accent: #52c2cd;
+    --accent-soft: #13373c;
+    --accent-ink: #06222a;
+    --track: #223140;
+    --warn-bg: #3a2b10;
+    --warn-fg: #f2c779;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d141c;
+  --surface: #16202b;
+  --fg: #e7eef5;
+  --muted: #94a4b6;
+  --line: #263341;
+  --accent: #52c2cd;
+  --accent-soft: #13373c;
+  --accent-ink: #06222a;
+  --track: #223140;
+  --warn-bg: #3a2b10;
+  --warn-fg: #f2c779;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#app { max-width: 960px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.top h1 { margin: 0; font-size: 24px; line-height: 1.3; text-wrap: balance; }
+.top p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 8px;
+  padding: 7px 14px; font-weight: 500; font-size: 14px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary, .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.mode { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+
+.tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.tab {
+  border: 0; background: none; padding: 10px 16px; font-weight: 600; color: var(--muted);
+  border-bottom: 3px solid transparent; white-space: nowrap; margin-bottom: -1px;
+}
+.tab:hover { color: var(--fg); }
+.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+.notice {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+}
+.notice strong { font-size: 16px; }
+.notice span { color: var(--muted); }
+
+.ovgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ocard {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+  text-align: start; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+}
+.ocard:hover { border-color: var(--accent); }
+.ocard h2 { margin: 0; font-size: 17px; }
+.orows { display: flex; flex-direction: column; gap: 8px; }
+.orow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.orow .ol { min-width: 0; }
+.orow .ox { display: block; color: var(--muted); font-size: 12px; }
+.orow b { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); line-height: 1.15; }
+.orow b.dim { color: var(--muted); font-size: 22px; }
+.go { color: var(--accent); font-size: 13px; font-weight: 600; }
+.cross { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; color: var(--muted); font-size: 13.5px; }
+
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.kpi .label { color: var(--muted); font-size: 13px; }
+.kpi .num { font-size: 40px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--accent); }
+.kpi .sub { color: var(--muted); font-size: 12px; min-height: 18px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; }
+.filters .hint { color: var(--muted); font-size: 13px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--accent-ink);
+  border: 0; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600;
+}
+.linkbtn { background: none; border: 0; color: var(--accent); font-size: 13px; text-decoration: underline; padding: 4px; }
+
+.facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.facet { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.facet h2 { margin: 0 0 10px; font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row {
+  width: 100%; text-align: start; border: 1px solid transparent; background: transparent;
+  border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px;
+}
+.row:hover { background: var(--bg); }
+.row .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.row .name { font-weight: 600; }
+.row .n { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.track { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.fill { height: 100%; background: var(--accent); opacity: 0.55; border-radius: 4px; min-width: 0; }
+.row[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.row[aria-pressed="true"] .fill { opacity: 1; }
+.row.zero .n { color: var(--muted); font-weight: 500; }
+.factbig { font-size: 30px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.factsub { color: var(--muted); font-size: 13px; }
+
+.listcard { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.listhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.listhead h2 { margin: 0; font-size: 16px; }
+.search {
+  flex: 1 1 180px; max-width: 280px; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px;
+}
+.people { list-style: none; margin: 0; padding: 0; }
+.people li { padding: 9px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.people li:first-child { border-top: 0; }
+.people .pn { font-weight: 600; overflow-wrap: anywhere; }
+.people li.clk { cursor: pointer; }
+.people li.clk:hover .pn, .people li.clk:focus-visible .pn { color: var(--accent); }
+.people li.clk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.people li.open { background: var(--accent-soft); padding-inline: 10px; border-radius: 8px; }
+.pd { margin-top: 8px; display: grid; gap: 10px; cursor: default; }
+.req { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--surface); display: grid; gap: 6px; }
+.req h4 { margin: 0; font-size: 14px; }
+.req dl { margin: 0; display: grid; grid-template-columns: minmax(90px, 36%) 1fr; gap: 4px 10px; font-size: 13px; }
+.req dt { color: var(--muted); overflow-wrap: anywhere; }
+.req dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.people .pm { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.more { margin-top: 10px; }
+.foot { color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+.foot .warn { display: inline-block; background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; padding: 2px 8px; margin-bottom: 4px; }
+.loading { color: var(--muted); padding: 24px 0; }
+</style>
+</head>
+<body>
+<div id="app" dir="rtl" lang="ar">
+  <div class="top">
+    <div>
+      <h1>لوحة نماذج الدراسات العليا</h1>
+      <p id="stamp">تُقرأ الأرقام مباشرة من شيتات النماذج</p>
+    </div>
+    <div class="btns"><div class="btns" id="btns" hidden>
+      <button class="btn" id="refreshAll" type="button" aria-pressed="true">تحديث الكل</button>
+      <button class="btn" id="refreshCouncil" type="button" aria-pressed="false">منذ مجلس الكلية</button>
+    </div><button class="btn" id="logout" type="button" hidden>خروج</button></div>
+  </div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="body"><div class="loading">جارٍ قراءة الشيتات…</div></div>
+</div>
+
+<script>
+/*LOGIC*/
+var AD = '٠١٢٣٤٥٦٧٨٩', PD = '۰۱۲۳۴۵۶۷۸۹';
+function digits(s) {
+  return String(s == null ? '' : s)
+    .replace(/[٠-٩]/g, function (c) { return AD.indexOf(c); })
+    .replace(/[۰-۹]/g, function (c) { return PD.indexOf(c); });
+}
+function parseCSV(text) {
+  var rows = [], row = [], cur = '', q = false, i, c;
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  for (i = 0; i < text.length; i++) {
+    c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur); rows.push(row); row = []; cur = '';
+    } else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+function normName(s) {
+  return String(s || '')
+    .replace(/[ً-ٰٟـ‎‏]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, '').toLowerCase();
+}
+var WORDS = [['واحد', 1], ['اثنين', 2], ['اتنين', 2], ['شهادتين', 2], ['ثنتين', 2], ['اثنان', 2], ['ثلاث', 3], ['اربع', 4], ['أربع', 4], ['خمس', 5],
+  ['one', 1], ['two', 2], ['three', 3], ['four', 4], ['five', 5]];
+function count(s) {
+  if (s == null) return null;
+  var t = digits(s).trim().toLowerCase();
+  if (!t) return null;
+  var m = t.match(/\d+/);
+  if (m) return parseInt(m[0], 10);
+  for (var i = 0; i < WORDS.length; i++) if (t.indexOf(WORDS[i][0]) >= 0) return WORDS[i][1];
+  return null;
+}
+function certType(s) {
+  var t = normName(s);
+  if (t.indexOf('دكتور') >= 0) return 'phd';
+  if (t.indexOf('ماجستير') >= 0) return 'master';
+  if (t.indexOf('دبلوم') >= 0) return 'diploma';
+  return 'other';
+}
+function natOf(s) {
+  var t = normName(s);
+  if (t.indexOf('وافد') >= 0) return 'exp';
+  if (t.indexOf('مصر') >= 0) return 'eg';
+  return 'other';
+}
+var LABELS = { master: 'ماجستير', phd: 'دكتوراه', diploma: 'دبلومة', other: 'أخرى', eg: 'مصري', exp: 'وافد',
+  reg: 'قيد وتسجيل', com: 'تشكيل لجنة الحكم والمناقشة' };
+
+/* Certificates sheet. Columns are found by header text, because the form's columns move when a question is added. */
+function hIdx(h, test) {
+  for (var i = 0; i < h.length; i++) if (test(normName(h[i]), h[i])) return i;
+  return -1;
+}
+function buildCerts(rows, shade) {
+  var h = (rows[0] || []).map(function (x) { return String(x || '').trim(); });
+  var cType = hIdx(h, function (n) { return n.indexOf('نوعالشهاده') === 0; });
+  var cTotal = hIdx(h, function (n) { return n.indexOf('عددالشهاداتالمطلوبه') === 0; });
+  var cAr = hIdx(h, function (n) { return n.indexOf('عددالشهاداتباللغهالعربيه') === 0; });
+  var cEn = hIdx(h, function (n) { return n.indexOf('عددالشهاداتباللغهالانجليزيه') === 0; });
+  var cNat = hIdx(h, function (n) { return n === 'الجنسيه'; });
+  var cId = hIdx(h, function (n) { return n.indexOf('الرقمالقومي') === 0; });
+  var cNameAr = hIdx(h, function (n) { return n.indexOf('الاسمباللغهالعربيه') === 0; });
+  var cNameEn = hIdx(h, function (n) { return n.indexOf('الاسمباللغهالانجليزيه') === 0; });
+  if (cType < 0 || (cNameAr < 0 && cNameEn < 0)) throw { code: 'bad_shape', message: 'certificate columns not found' };
+  var cell = function (r, c) { return c < 0 ? '' : String(r[c] == null ? '' : r[c]).trim(); };
+  var test = 0, recs = [];
+  rows.forEach(function (r, i) {
+    if (i === 0) return;
+    if (r.every(function (c) { return !String(c).trim(); })) return;
+    if (r.join('|').indexOf('بيانات تجريبية') >= 0) { test++; return; }
+    var name = cell(r, cNameAr) || cell(r, cNameEn);
+    if (!name) return;
+    var total = count(cell(r, cTotal)), ar = count(cell(r, cAr)), en = count(cell(r, cEn));
+    var langs = [];
+    if (ar > 0) langs.push('ar');
+    if (en > 0) langs.push('en');
+    if (!langs.length) langs.push('unk');
+    var type = certType(cell(r, cType)), nat = natOf(cell(r, cNat));
+    var key = idNorm(cell(r, cId)) || normName(name);
+    recs.push({
+      i: i, ts: parseTs(r[0]), key: key, dk: key + '|' + type, name: name, type: type, nat: nat,
+      total: total != null ? total : (ar || 0) + (en || 0), ar: ar || 0, en: en || 0, langs: langs,
+      tb: LABELS[type], sh: !!(shade && shade[i]), nat2: LABELS[nat] || 'جنسية غير محددة',
+      extra: 'عربي ' + (ar || 0) + ' · إنجليزي ' + (en || 0)
+    });
+  });
+  var outC = finish(recs, test, !!shade);
+  outC.all = recs; outC.header = rows[0] || []; outC.src = rows;
+  return outC;
+}
+var STL = { done: 'تم', wip: 'قيد التنفيذ', na: 'الحالة غير معروفة' };
+/* A request is "done" when any cell in its row is shaded. With duplicates merged, one shaded row is enough, and a mixed group is flagged. */
+function finish(recs, test, hasShade) {
+  var groups = {}, shaded = 0, alt = recs.length >= 6;
+  recs.forEach(function (r, n) {
+    var g = groups[r.dk] || (groups[r.dk] = { t: 0, s: 0 });
+    g.t++;
+    if (r.sh) { g.s++; shaded++; }
+    if (n > 0 && !!recs[n - 1].sh === !!r.sh) alt = false;
+  });
+  var map = {};
+  recs.forEach(function (r) { map[r.dk] = r; });
+  var kept = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return a.i - b.i; });
+  kept.forEach(function (r) {
+    var g = groups[r.dk];
+    r.st = !hasShade ? 'na' : (g.s > 0 ? 'done' : 'wip');
+    r.mixed = hasShade && g.s > 0 && g.s < g.t;
+    r.tags = [r.tb + ' — ' + STL[r.st] + (r.mixed ? ' (طلبات مكررة بعضها مظلل)' : '')];
+  });
+  var suspicious = hasShade && recs.length >= 6 && (shaded / recs.length >= 0.9 || alt);
+  return { records: kept, rawCount: recs.length, testCount: test, merged: recs.length - kept.length,
+    hasShade: hasShade, shaded: shaded, suspicious: suspicious };
+}
+
+/* Form sheets (Master, PhD, Expats). Columns are found by header text so a new question in the form does not break the counts. */
+function idNorm(s) {
+  var t = digits(s).replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+  return t.length >= 6 ? t : '';
+}
+function buildForm(rows, fixedDeg, shade) {
+  var h = (rows[0] || []).map(function (x) { return String(x || '').trim(); });
+  var pc = h.indexOf('البرنامج');
+  if (pc < 0) throw { code: 'bad_shape', message: 'no program column' };
+  var nameCols = [], idCols = [];
+  h.forEach(function (t, i) {
+    /* Student name columns: the form versions word them differently (الاسم (تسجيل)، اسم الطالب (تشكيل)، ...). Supervisor, referee, degree and university columns are not names of the student. */
+    if (/^(الاسم|اسم الطالب)/.test(t) && !/(المشرف|المحكم|المؤهل|الكلية|الجامعة|الرسالة)/.test(t)) nameCols.push(i);
+    if (t.indexOf('الرقم القومي') === 0 && t.indexOf('للمحكم') < 0 && t.indexOf('للمشرف') < 0) idCols.push(i);
+  });
+  var recs = [], test = 0, other = 0;
+  rows.slice(1).forEach(function (r, n) {
+    var i = n + 1;
+    var prog = String(r[pc] || '').trim();
+    if (!prog) return;
+    if (r.join('|').indexOf('بيانات تجريبية') >= 0) { test++; return; }
+    var kind = prog.indexOf('القيد') >= 0 ? 'reg'
+      : (prog.indexOf('لجنة') >= 0 || prog.indexOf('المناقشة') >= 0 || prog.indexOf('تشكيل') >= 0) ? 'com' : 'other';
+    if (kind === 'other') { other++; return; }
+    var deg = fixedDeg || (prog.indexOf('الدكتوراه') >= 0 ? 'phd' : prog.indexOf('الماجستير') >= 0 ? 'master' : 'other');
+    var name = '', id = '', k;
+    for (k = 0; k < nameCols.length && !name; k++) name = String(r[nameCols[k]] || '').trim();
+    for (k = 0; k < idCols.length && !id; k++) id = idNorm(r[idCols[k]]);
+    var key = id || normName(name) || ('row' + i);
+    recs.push({
+      i: i, ts: parseTs(r[0]), key: key, dk: key + '|' + kind + '|' + deg, name: name || 'بدون اسم', kind: kind, deg: deg,
+      tb: fixedDeg ? LABELS[kind] : LABELS[kind] + ' (' + LABELS[deg] + ')', sh: !!(shade && shade[i]), extra: ''
+    });
+  });
+  var out = finish(recs, test, !!shade);
+  out.all = recs; out.header = rows[0] || []; out.src = rows;
+  out.other = other;
+  return out;
+}
+
+var D_CERTS = [
+  { id: 'type', title: 'نوع الشهادة', field: 'type', values: [
+    { id: 'master', label: 'ماجستير' }, { id: 'phd', label: 'دكتوراه' }, { id: 'diploma', label: 'دبلومة' },
+    { id: 'other', label: 'أخرى', optional: true }] },
+  { id: 'lang', title: 'لغة الشهادة', field: 'langs', values: [
+    { id: 'ar', label: 'عربي' }, { id: 'en', label: 'إنجليزي' }, { id: 'unk', label: 'غير محدد', optional: true }] },
+  { id: 'nat', title: 'الجنسية', field: 'nat', values: [
+    { id: 'eg', label: 'مصري' }, { id: 'exp', label: 'وافد' }, { id: 'other', label: 'غير محدد', optional: true }] }
+];
+var D_KIND = { id: 'kind', title: 'نوع الطلب', field: 'kind', values: [
+  { id: 'reg', label: 'قيد وتسجيل' }, { id: 'com', label: 'تشكيل لجنة الحكم والمناقشة' }] };
+var D_DEG = { id: 'deg', title: 'الدرجة', field: 'deg', values: [
+  { id: 'master', label: 'ماجستير' }, { id: 'phd', label: 'دكتوراه' }, { id: 'other', label: 'أخرى', optional: true }] };
+var D_STATUS = { id: 'st', title: 'حالة التسليم', field: 'st', values: [
+  { id: 'wip', label: 'قيد التنفيذ' }, { id: 'done', label: 'تم' }, { id: 'na', label: 'غير معروفة', optional: true }] };
+D_CERTS.push(D_STATUS);
+var DIMS_BY = { master: [D_KIND, D_STATUS], phd: [D_KIND, D_STATUS], expat: [D_KIND, D_DEG, D_STATUS], certs: D_CERTS };
+
+function hasVal(rec, dim, v) {
+  var f = rec[dim.field];
+  return Array.isArray(f) ? f.indexOf(v) >= 0 : f === v;
+}
+function matches(rec, sel, skip, dims) {
+  for (var i = 0; i < dims.length; i++) {
+    var d = dims[i];
+    if (d.id !== skip && sel[d.id] && !hasVal(rec, d, sel[d.id])) return false;
+  }
+  return true;
+}
+function uniq(list) {
+  var s = {};
+  list.forEach(function (r) { s[r.key] = 1; });
+  return Object.keys(s).length;
+}
+function stats(recs, sel, dims) {
+  var all = recs.filter(function (r) { return matches(r, sel, null, dims); });
+  var out = { people: uniq(all), items: all.length, certs: 0, dims: {}, list: [] };
+  var byKey = {};
+  all.forEach(function (r) {
+    out.certs += r.total || 0;
+    var p = byKey[r.key];
+    if (!p) { p = byKey[r.key] = { name: r.name, nk: normName(r.name), key: r.key, tags: [], dates: [], extras: [], nat2: r.nat2, ts: null, n: out.list.length }; out.list.push(p); }
+    if (r.ts != null && (p.ts == null || r.ts > p.ts)) p.ts = r.ts;
+    r.tags.forEach(function (t) { if (p.tags.indexOf(t) < 0) { p.tags.push(t); p.dates.push(fmtDate(r.ts)); } });
+    if (r.extra) p.extras.push(r.extra);
+    if (r.name && r.name !== 'بدون اسم') { p.name = r.name; p.nk = normName(r.name); }
+  });
+  /* newest request first; people without a readable date go last */
+  out.list.sort(function (a, b) {
+    if ((a.ts == null) !== (b.ts == null)) return a.ts == null ? 1 : -1;
+    return (b.ts || 0) - (a.ts || 0) || a.n - b.n;
+  });
+  dims.forEach(function (d) {
+    var scope = recs.filter(function (r) { return matches(r, sel, d.id, dims); });
+    out.dims[d.id] = {
+      scope: uniq(scope),
+      values: d.values.map(function (v) {
+        return { id: v.id, label: v.label, optional: !!v.optional,
+          n: uniq(scope.filter(function (r) { return hasVal(r, d, v.id); })) };
+      })
+    };
+  });
+  return out;
+}
+/* Timestamps in column A look like 9/27/2026 11:21:45 (month first). */
+function parseTs(s) {
+  var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(digits(s).trim());
+  if (!m) return null;
+  var a = +m[1], b = +m[2], mo = a, d = b;
+  if (a > 12 && b <= 12) { d = a; mo = b; }
+  return Date.UTC(+m[3], mo - 1, d, +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+}
+function fmtDate(ts) {
+  if (ts == null) return '';
+  var d = new Date(ts);
+  return pad2(d.getUTCDate()) + '/' + pad2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+}
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+/* The college council meets on the second Monday of each month. */
+function secondMonday(y, m) {
+  var dow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  return 1 + ((1 - dow + 7) % 7) + 7;
+}
+function lastCouncil(todayStr) {
+  var p = todayStr.split('-'), y = +p[0], m = +p[1], d = +p[2];
+  var c = secondMonday(y, m);
+  if (d < c) { m--; if (m < 1) { m = 12; y--; } c = secondMonday(y, m); }
+  return { cut: Date.UTC(y, m - 1, c + 1), label: pad2(c) + '/' + pad2(m) + '/' + y, short: pad2(c) + '/' + pad2(m) };
+}
+function overlap(a, b) {
+  var ka = {}, out = [];
+  a.forEach(function (r) { ka[r.key] = r.name; });
+  var seen = {};
+  b.forEach(function (r) { if (ka[r.key] != null && !seen[r.key]) { seen[r.key] = 1; out.push(ka[r.key]); } });
+  return out;
+}
+/*END LOGIC*/
+
+var SOURCES = [
+  { key: 'master', title: 'الماجستير', build: function (rows, sh) { return buildForm(rows, 'master', sh); } },
+  { key: 'phd', title: 'الدكتوراه', build: function (rows, sh) { return buildForm(rows, 'phd', sh); } },
+  { key: 'expat', title: 'الوافدين', build: function (rows, sh) { return buildForm(rows, null, sh); } },
+  { key: 'certs', title: 'الشهادات', build: function (rows, sh) { return buildCerts(rows, sh); } }
+];
+var TABS = [{ key: 'overview', title: 'نظرة عامة' }].concat(SOURCES.map(function (s) { return { key: s.key, title: s.title }; }));
+var state = { tab: 'overview', data: {}, sel: { master: {}, phd: {}, expat: {}, certs: {} }, q: '', shown: 40, stamp: null, pageNotice: null, since: null, open: null };
+var curList = [];
+var bodyEl = document.getElementById('body');
+var tabsEl = document.getElementById('tabs');
+var stampEl = document.getElementById('stamp');
+var refreshBtn = document.getElementById('btns');
+function cairoToday() {
+  try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
+  catch (e) { var n = new Date(); return n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate()); }
+}
+var council = lastCouncil(cairoToday());
+document.getElementById('refreshCouncil').textContent = 'منذ مجلس الكلية · ' + council.short;
+function syncButtons() {
+  document.getElementById('refreshAll').setAttribute('aria-pressed', state.since ? 'false' : 'true');
+  document.getElementById('refreshCouncil').setAttribute('aria-pressed', state.since ? 'true' : 'false');
+}
+function recsOf(b) {
+  if (!state.since) return b.records;
+  var cut = state.since.cut;
+  return b.records.filter(function (r) { return r.ts != null && r.ts >= cut; });
+}
+var mcpRef = null;
+
+try { var saved = localStorage.getItem('dash-tab'); if (saved && TABS.some(function (t) { return t.key === saved; })) state.tab = saved; } catch (e) {}
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function fmtTime(t) {
+  try {
+    return new Date(t).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', hour12: false, dateStyle: 'short', timeStyle: 'short' });
+  } catch (e) { return ''; }
+}
+function srcByKey(k) { return SOURCES.filter(function (s) { return s.key === k; })[0]; }
+function okData(k) { var d = state.data[k]; return d && d.status === 'ok' ? d.built : null; }
+
+function noticeFor(code) {
+  if (code === 'approval_required' || code === 'not_in_manifest' || code === 'consent_required')
+    return { t: 'تحتاج اللوحة إلى موافقتك', m: 'تقرأ اللوحة شيتات النماذج من Google Drive، ولا تعدّل فيها شيئًا.', b: 'السماح وقراءة الشيتات' };
+  if (code === 'needs_reauth')
+    return { t: 'انتهت صلاحية ربط Google Drive', m: 'أعد ربطه من إعدادات الموصلات في Claude ثم اضغط إعادة المحاولة.', b: 'إعادة المحاولة' };
+  if (code === 'server_not_connected' || code === 'selection_required')
+    return { t: 'Google Drive غير مربوط', m: 'اربطه من إعدادات الموصلات في Claude ثم اضغط إعادة المحاولة.', b: 'إعادة المحاولة' };
+  if (code === 'blocked_by_policy')
+    return { t: 'إعدادات المؤسسة تمنع قراءة Google Drive', m: 'اطلب من مسؤول الحساب السماح بالموصل.', b: null };
+  if (code === 'tool_error')
+    return { t: 'تعذر فتح الشيت', m: 'تأكد أن حسابك يملك صلاحية الوصول إلى هذا الشيت.', b: 'إعادة المحاولة' };
+  if (code === 'no_mcp')
+    return { t: 'لا يمكن قراءة الشيتات من هنا', m: 'افتح هذه اللوحة من تطبيق Claude بنفس حساب Google Drive المربوط، حتى تقرأ الشيتات مباشرة.', b: null };
+  if (code === 'bad_shape')
+    return { t: 'شكل الشيت تغيّر', m: 'لم أجد عمود «البرنامج» في الصف الأول من هذا الشيت.', b: null };
+  return { t: 'تعذرت قراءة الشيت الآن', m: 'جرّب مرة أخرى بعد قليل.', b: 'إعادة المحاولة' };
+}
+function appendNotice(code, onRetry, prefix) {
+  var n = noticeFor(code);
+  var box = el('div', 'notice');
+  box.appendChild(el('strong', null, (prefix ? prefix + ': ' : '') + n.t));
+  box.appendChild(el('span', null, n.m));
+  if (n.b) {
+    var b = el('button', 'btn primary', n.b);
+    b.type = 'button';
+    b.addEventListener('click', onRetry);
+    box.appendChild(b);
+  }
+  bodyEl.appendChild(box);
+}
+
+function renderTabs() {
+  tabsEl.textContent = '';
+  TABS.forEach(function (t) {
+    var b = el('button', 'tab', t.title);
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', state.tab === t.key ? 'true' : 'false');
+    b.addEventListener('click', function () { setTab(t.key); });
+    tabsEl.appendChild(b);
+  });
+}
+function setTab(k) {
+  state.tab = k; state.q = ''; state.shown = 40;
+  try { localStorage.setItem('dash-tab', k); } catch (e) {}
+  render();
+}
+
+function peopleOf(k, sel) {
+  var b = okData(k);
+  if (!b) return null;
+  return stats(recsOf(b), sel, DIMS_BY[k]).people;
+}
+function stSub(k, sel) {
+  var d = peopleOf(k, Object.assign({}, sel, { st: 'done' })), w = peopleOf(k, Object.assign({}, sel, { st: 'wip' }));
+  if (d == null || w == null) return null;
+  if (peopleOf(k, Object.assign({}, sel, { st: 'na' }))) return null;
+  return 'تم ' + d + ' · قيد التنفيذ ' + w;
+}
+function orow(label, value, sub, dim) {
+  var r = el('div', 'orow');
+  var l = el('div', 'ol');
+  l.appendChild(el('span', null, label));
+  [].concat(sub || []).forEach(function (t) { if (t) l.appendChild(el('span', 'ox', t)); });
+  r.appendChild(l);
+  var b = el('b', dim ? 'dim' : '', value == null ? '…' : String(value));
+  r.appendChild(b);
+  return r;
+}
+function ocard(key, title, rows) {
+  var d = state.data[key];
+  var c = el('button', 'ocard');
+  c.type = 'button';
+  c.appendChild(el('h2', null, title));
+  var box = el('div', 'orows');
+  if (d && d.status === 'error') box.appendChild(el('span', 'ox', 'تعذرت قراءة هذا النموذج. افتح التبويب للتفاصيل.'));
+  else rows.forEach(function (r) { box.appendChild(r); });
+  c.appendChild(box);
+  c.appendChild(el('span', 'go', 'التفاصيل ←'));
+  c.addEventListener('click', function () { setTab(key); });
+  return c;
+}
+function renderOverview() {
+  var g = el('div', 'ovgrid');
+  var bothDeg = function (k, kind) {
+    var m = peopleOf(k, { kind: kind, deg: 'master' }), p = peopleOf(k, { kind: kind, deg: 'phd' });
+    return (m == null || p == null) ? null : 'ماجستير ' + m + ' · دكتوراه ' + p;
+  };
+  g.appendChild(ocard('master', 'الماجستير', [
+    orow('قيد وتسجيل', peopleOf('master', { kind: 'reg' }), stSub('master', { kind: 'reg' })),
+    orow('تشكيل لجنة حكم ومناقشة', peopleOf('master', { kind: 'com' }), stSub('master', { kind: 'com' }))]));
+  g.appendChild(ocard('phd', 'الدكتوراه', [
+    orow('قيد وتسجيل', peopleOf('phd', { kind: 'reg' }), stSub('phd', { kind: 'reg' })),
+    orow('تشكيل لجنة حكم ومناقشة', peopleOf('phd', { kind: 'com' }), stSub('phd', { kind: 'com' }))]));
+  var certsB = okData('certs');
+  var expC = certsB ? stats(recsOf(certsB), { nat: 'exp' }, D_CERTS) : null;
+  g.appendChild(ocard('expat', 'الوافدين', [
+    orow('قيد وتسجيل', peopleOf('expat', { kind: 'reg' }), [bothDeg('expat', 'reg'), stSub('expat', { kind: 'reg' })]),
+    orow('تشكيل لجنة حكم ومناقشة', peopleOf('expat', { kind: 'com' }), [bothDeg('expat', 'com'), stSub('expat', { kind: 'com' })]),
+    orow('شهادات (من نموذج الشهادات)', expC ? expC.people : null, [expC ? expC.certs + ' شهادة مطلوبة' : null, stSub('certs', { nat: 'exp' })])]));
+  var cs = certsB ? stats(recsOf(certsB), {}, D_CERTS) : null;
+  var tv = function (id) {
+    if (!cs) return null;
+    return cs.dims.type.values.filter(function (v) { return v.id === id; })[0].n;
+  };
+  g.appendChild(ocard('certs', 'الشهادات', [
+    orow('دبلومة', tv('diploma'), stSub('certs', { type: 'diploma' })),
+    orow('ماجستير', tv('master'), stSub('certs', { type: 'master' })),
+    orow('دكتوراه', tv('phd'), stSub('certs', { type: 'phd' }))]));
+  bodyEl.appendChild(g);
+
+  var mb = okData('master'), eb = okData('expat');
+  if (mb && eb) {
+    var names = overlap(recsOf(mb), recsOf(eb));
+    if (names.length) {
+      bodyEl.appendChild(el('div', 'cross',
+        names.length + ' طالب أرسل في نموذج الماجستير ونموذج الوافدين معًا (' + names.join('، ') + '). يظهر في أرقام النموذجين، فلا تجمع الماجستير والوافدين معًا.'));
+    }
+  }
+  var ft = el('div', 'foot');
+  ft.appendChild(el('span', 'warn', 'كيف تُحسب الأرقام'));
+  ft.appendChild(el('div', null, 'يُعدّ كل شخص مرة واحدة في كل نوع طلب، حتى لو أرسل النموذج أكثر من مرة. اضغط على أي بطاقة لترى التفاصيل والأسماء.'));
+  bodyEl.appendChild(ft);
+}
+
+function renderDetail(key) {
+  var d = state.data[key], src = srcByKey(key);
+  if (!d || d.status === 'loading') { bodyEl.appendChild(el('div', 'loading', 'جارٍ قراءة النموذج…')); return; }
+  if (d.status === 'error') { appendNotice(d.code, function () { loadAll(true); }, src.title); return; }
+  var b = d.built, dims = DIMS_BY[key], sel = state.sel[key];
+  var st = stats(recsOf(b), sel, dims);
+  var isCerts = key === 'certs';
+
+  var activeDims = dims.filter(function (x) { return sel[x.id]; });
+  var filters = el('div', 'filters');
+  if (!activeDims.length) {
+    filters.appendChild(el('span', 'hint', 'اضغط على أي بند لترى الأرقام داخله'));
+  } else {
+    activeDims.forEach(function (x) {
+      var vals = x.values.filter(function (v) { return v.id === sel[x.id]; });
+      var c = el('button', 'chip', (vals[0] ? vals[0].label : '') + '  ×');
+      c.type = 'button';
+      c.setAttribute('aria-label', 'إلغاء ' + (vals[0] ? vals[0].label : ''));
+      c.addEventListener('click', function () { delete sel[x.id]; state.shown = 40; render(); });
+      filters.appendChild(c);
+    });
+    var clr = el('button', 'linkbtn', 'مسح الكل');
+    clr.type = 'button';
+    clr.addEventListener('click', function () { state.sel[key] = {}; state.shown = 40; render(); });
+    filters.appendChild(clr);
+  }
+  bodyEl.appendChild(filters);
+
+  var kp = el('div', 'kpis');
+  var k1 = el('div', 'kpi');
+  k1.appendChild(el('div', 'label', 'عدد الأشخاص'));
+  k1.appendChild(el('div', 'num', String(st.people)));
+  k1.appendChild(el('div', 'sub', activeDims.length ? 'ضمن الفلتر المحدد' : 'أشخاص مختلفون'));
+  var k2 = el('div', 'kpi');
+  k2.appendChild(el('div', 'label', isCerts ? 'عدد الشهادات المطلوبة' : 'عدد الطلبات المعتمدة'));
+  k2.appendChild(el('div', 'num', String(isCerts ? st.certs : st.items)));
+  k2.appendChild(el('div', 'sub', isCerts ? 'مجموع الأعداد في الطلبات' : 'بعد دمج الطلبات المكررة'));
+  kp.appendChild(k1); kp.appendChild(k2);
+  bodyEl.appendChild(kp);
+
+  var fg = el('div', 'facets');
+  dims.forEach(function (dim) {
+    var info = st.dims[dim.id];
+    var card = el('section', 'facet');
+    card.appendChild(el('h2', null, dim.title + ' (عدد الأشخاص)'));
+    var rows = el('div', 'rows');
+    info.values.forEach(function (v) {
+      if (v.optional && v.n === 0 && sel[dim.id] !== v.id) return;
+      var bt = el('button', 'row' + (v.n === 0 ? ' zero' : ''));
+      bt.type = 'button';
+      bt.setAttribute('aria-pressed', sel[dim.id] === v.id ? 'true' : 'false');
+      var head = el('div', 'head');
+      head.appendChild(el('span', 'name', v.label));
+      head.appendChild(el('span', 'n', String(v.n)));
+      var tr = el('div', 'track');
+      var f = el('div', 'fill');
+      f.style.width = (info.scope ? Math.round(v.n / info.scope * 100) : 0) + '%';
+      tr.appendChild(f);
+      bt.appendChild(head); bt.appendChild(tr);
+      bt.addEventListener('click', function () {
+        if (sel[dim.id] === v.id) delete sel[dim.id]; else sel[dim.id] = v.id;
+        state.shown = 40; render();
+      });
+      rows.appendChild(bt);
+    });
+    card.appendChild(rows);
+    fg.appendChild(card);
+  });
+  if (key === 'expat') {
+    var cb = okData('certs');
+    var card2 = el('section', 'facet');
+    card2.appendChild(el('h2', null, 'الشهادات (من نموذج الشهادات)'));
+    if (cb) {
+      var ec = stats(recsOf(cb), { nat: 'exp' }, D_CERTS);
+      card2.appendChild(el('div', 'factbig', String(ec.people)));
+      card2.appendChild(el('div', 'factsub', 'وافد طلب شهادات، بمجموع ' + ec.certs + ' شهادة'));
+      var go = el('button', 'linkbtn', 'افتح تبويب الشهادات');
+      go.type = 'button';
+      go.addEventListener('click', function () { state.sel.certs = { nat: 'exp' }; setTab('certs'); });
+      card2.appendChild(go);
+    } else card2.appendChild(el('div', 'factsub', 'نموذج الشهادات لم يُقرأ بعد'));
+    fg.appendChild(card2);
+  }
+  bodyEl.appendChild(fg);
+
+  var lc = el('section', 'listcard');
+  var lh = el('div', 'listhead');
+  lh.appendChild(el('h2', null, 'الأشخاص (' + st.people + ')'));
+  var s = el('input', 'search');
+  s.type = 'search'; s.id = 'q'; s.placeholder = 'بحث بالاسم'; s.value = state.q;
+  s.setAttribute('aria-label', 'بحث بالاسم');
+  s.addEventListener('input', function () { state.q = s.value; state.shown = 40; renderList(); });
+  lh.appendChild(s);
+  lc.appendChild(lh);
+  var ul = el('ul', 'people'); ul.id = 'people';
+  lc.appendChild(ul);
+  var more = el('button', 'btn more', 'عرض المزيد'); more.type = 'button'; more.id = 'more';
+  more.addEventListener('click', function () { state.shown += 40; renderList(); });
+  lc.appendChild(more);
+  bodyEl.appendChild(lc);
+  curList = st.list;
+  renderList();
+
+  var ft = el('div', 'foot');
+  ft.appendChild(el('span', 'warn', 'كيف تُحسب الأرقام'));
+  if (isCerts) {
+    ft.appendChild(el('div', null,
+      'يُعدّ الشخص مرة واحدة حتى لو أرسل أكثر من طلب (الاسم هو المعيار). إذا تكرر الطلب لنفس الشخص ونفس نوع الشهادة يُعتمد آخر طلب. ' +
+      'من طلب الشهادة بلغتين يظهر في «عربي» و«إنجليزي» معًا. «غير محدد» تعني أن عدد العربي والإنجليزي غير مكتوب في الطلب.'));
+  } else {
+    ft.appendChild(el('div', null,
+      'يُعدّ كل شخص مرة واحدة في كل نوع طلب (بالرقم القومي أو جواز السفر، وإن لم يوجد فبالاسم). إذا أرسل الطالب الطلب أكثر من مرة يُعتمد آخر طلب. ' +
+      'الشخص الذي أرسل قيدًا ثم لجنة يظهر في الاثنين.'));
+  }
+  if (state.since) {
+    var nots = b.records.filter(function (r) { return r.ts == null; }).length;
+    ft.appendChild(el('div', null,
+      'يُحسب الطلب «بعد المجلس» إذا وصل من بداية يوم الثلاثاء التالي ليوم الاثنين ' + state.since.label +
+      ' فصاعدًا، وإذا أرسل الشخص طلبًا بعد المجلس وآخر قبله يُعتمد الأحدث.' +
+      (nots ? ' ' + nots + ' طلب بلا تاريخ مقروء لا يظهر في هذا العرض.' : '')));
+  }
+  if (b.hasShade) {
+    ft.appendChild(el('div', null,
+      'حالة التسليم: «تم» إذا كانت أي خانة في صف الطلب مظللة بأي لون، و«قيد التنفيذ» إذا لم يكن في الصف تظليل. ' +
+      'عدد الصفوف المظللة في الشيت: ' + b.shaded + ' من ' + b.rawCount + '. إذا تكرر الطلب يكفي تظليل أحد صفوفه.'));
+    if (b.suspicious) ft.appendChild(el('div', null,
+      'تنبيه: التظليل يغطي أغلب الصفوف أو يتناوب صفًا بصف، فقد يكون تلقائيًا من الشيت. راجع الأرقام قبل الاعتماد عليها.'));
+  } else {
+    ft.appendChild(el('div', null, 'تعذرت قراءة تظليل هذا الشيت، لذلك لا تظهر حالة التسليم. اضغط تحديث لإعادة المحاولة.'));
+  }
+  ft.appendChild(el('div', null,
+    'استُبعد ' + b.testCount + ' صف تجريبي' + (b.other ? '، و' + b.other + ' صف ببرنامج غير معروف' : '') +
+    '، ودُمج ' + b.merged + ' طلب مكرر من أصل ' + b.rawCount + ' طلب.'));
+  bodyEl.appendChild(ft);
+}
+
+function personDetail(p) {
+  var b = okData(state.tab), box = el('div', 'pd');
+  if (!b || !b.all) return box;
+  var reqs = b.all.filter(function (r) { return r.key === p.key; })
+    .sort(function (x, y) { return (y.ts || 0) - (x.ts || 0) || y.i - x.i; });
+  box.appendChild(el('div', 'pm', reqs.length + (reqs.length === 1 ? ' طلب' : ' طلبات') + ' بهذا الاسم، الأحدث أولًا'));
+  reqs.forEach(function (r) {
+    var c = el('div', 'req');
+    c.appendChild(el('h4', null, (r.tb || '') + (r.ts != null ? ' — ' + fmtDate(r.ts) : '') +
+      (b.hasShade ? ' — ' + (r.sh ? 'الصف مظلل (تم)' : 'غير مظلل (قيد التنفيذ)') : '')));
+    var dl = el('dl'), row = b.src[r.i] || [];
+    (b.header || []).forEach(function (h, j) {
+      var v = String(row[j] == null ? '' : row[j]).trim();
+      if (!v) return;
+      dl.appendChild(el('dt', null, String(h || ('عمود ' + (j + 1))).trim()));
+      dl.appendChild(el('dd', null, v));
+    });
+    c.appendChild(dl);
+    box.appendChild(c);
+  });
+  return box;
+}
+function renderList() {
+  var ul = document.getElementById('people');
+  var more = document.getElementById('more');
+  if (!ul) return;
+  var q = normName(state.q);
+  var list = curList.filter(function (p) { return !q || p.nk.indexOf(q) >= 0; });
+  ul.textContent = '';
+  list.slice(0, state.shown).forEach(function (p) {
+    var id = state.tab + '|' + p.key, isOpen = state.open === id;
+    var li = el('li', 'clk' + (isOpen ? ' open' : ''));
+    li.tabIndex = 0; li.setAttribute('role', 'button'); li.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    var toggle = function () { state.open = isOpen ? null : id; renderList(); };
+    li.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('.pd')) return; toggle(); });
+    li.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === li) { ev.preventDefault(); toggle(); } });
+    li.appendChild(el('div', 'pn', p.name));
+    var m = el('div', 'pm');
+    m.appendChild(el('span', null, p.tags.join(' + ')));
+    var many = p.tags.length > 1, ds = [];
+    p.dates.forEach(function (d, i) { if (d) ds.push(many ? p.tags[i].split(' — ')[0] + ': ' + d : d); });
+    m.appendChild(el('span', null, 'تاريخ التقديم: ' + (ds.length ? ds.join(' | ') : 'غير متاح')));
+    if (p.nat2) m.appendChild(el('span', null, p.nat2));
+    if (p.extras.length) m.appendChild(el('span', null, p.extras.join(' | ')));
+    li.appendChild(m);
+    if (isOpen) li.appendChild(personDetail(p));
+    ul.appendChild(li);
+  });
+  if (!list.length) ul.appendChild(el('li', null, 'لا توجد نتائج'));
+  more.hidden = list.length <= state.shown;
+}
+
+function render() {
+  if (state.login) return;
+  renderTabs();
+  bodyEl.textContent = '';
+  if (state.pageNotice) {
+    appendNotice(state.pageNotice, function () { loadAll(true); });
+    return;
+  }
+  if (state.since) {
+    bodyEl.appendChild(el('div', 'mode',
+      'العرض الحالي: الطلبات المقدمة بعد مجلس الكلية يوم الاثنين ' + state.since.label + ' فقط. اضغط «تحديث الكل» للعودة إلى كل الطلبات.'));
+  }
+  if (state.tab === 'overview') renderOverview(); else renderDetail(state.tab);
+}
+
+function decodeCsv(b64) {
+  var bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+var API_URL = 'PASTE_WEB_APP_URL_HERE';
+var PW_KEY = 'dash-pw';
+var pwCache = null, loading = false;
+var logoutBtn = document.getElementById('logout');
+function savedPw() { try { return sessionStorage.getItem(PW_KEY) || ''; } catch (e) { return ''; } }
+function savePw(p) { try { if (p) sessionStorage.setItem(PW_KEY, p); else sessionStorage.removeItem(PW_KEY); } catch (e) {} }
+
+function showLogin(msg) {
+  state.login = true;
+  tabsEl.hidden = true; refreshBtn.hidden = true; logoutBtn.hidden = true;
+  stampEl.textContent = 'الدخول بكلمة المرور';
+  bodyEl.textContent = '';
+  var f = el('form', 'notice');
+  f.appendChild(el('strong', null, 'أدخل كلمة المرور'));
+  var inp = el('input', 'search');
+  inp.type = 'password'; inp.id = 'pw'; inp.autocomplete = 'current-password';
+  inp.setAttribute('aria-label', 'كلمة المرور'); inp.style.width = '100%'; inp.style.maxWidth = '320px';
+  f.appendChild(inp);
+  var err = el('span', null, msg || '');
+  if (msg) err.style.color = 'var(--warn-fg)';
+  f.appendChild(err);
+  var btn = el('button', 'btn primary', 'دخول');
+  btn.type = 'submit';
+  f.appendChild(btn);
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!inp.value) return;
+    btn.disabled = true; btn.textContent = 'جارٍ التحقق…';
+    loadAll(inp.value);
+  });
+  bodyEl.appendChild(f);
+  inp.focus();
+}
+
+async function loadAll(pw) {
+  if (loading) return;
+  pw = (typeof pw === 'string' && pw) ? pw : (pwCache || savedPw());
+  if (!pw) { showLogin(''); return; }
+  loading = true;
+  var needLogin = false;
+  var hadData = SOURCES.some(function (s) { return state.data[s.key] && state.data[s.key].status === 'ok'; });
+  state.pageNotice = null;
+  refreshBtn.hidden = true;
+  if (!hadData) {
+    state.login = false; tabsEl.hidden = false;
+    SOURCES.forEach(function (s) { state.data[s.key] = { status: 'loading' }; });
+    render();
+  }
+  try {
+    var res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ password: pw }) });
+    var j = await res.json();
+    if (!j.ok) {
+      if (j.error === 'bad_password') { needLogin = true; savePw(''); pwCache = null; state.data = {}; showLogin('كلمة المرور غير صحيحة'); return; }
+      throw new Error(j.error || 'server');
+    }
+    savePw(pw); pwCache = pw;
+    SOURCES.forEach(function (s) {
+      var d = j.sources && j.sources[s.key];
+      if (!d) { state.data[s.key] = { status: 'error', code: 'bad_shape' }; return; }
+      try { state.data[s.key] = { status: 'ok', built: s.build(d.rows, d.shade || null) }; }
+      catch (e) { state.data[s.key] = { status: 'error', code: (e && e.code) || 'bad_shape' }; }
+    });
+    state.stamp = j.stamp ? Date.parse(j.stamp) : Date.now();
+    stampEl.textContent = 'آخر قراءة للشيتات: ' + fmtTime(state.stamp);
+    state.login = false; tabsEl.hidden = false; logoutBtn.hidden = false;
+    render();
+  } catch (e) {
+    if (hadData) stampEl.textContent = 'تعذر التحديث، الأرقام المعروضة من آخر قراءة ناجحة';
+    else { state.pageNotice = 'net'; state.login = false; tabsEl.hidden = false; logoutBtn.hidden = false; render(); }
+  } finally {
+    loading = false;
+    refreshBtn.hidden = needLogin;
+  }
+}
+document.getElementById('refreshAll').addEventListener('click', function () {
+  state.since = null; syncButtons(); loadAll(); render();
+});
+document.getElementById('refreshCouncil').addEventListener('click', function () {
+  state.since = council; syncButtons(); loadAll(); render();
+});
+logoutBtn.addEventListener('click', function () { savePw(''); pwCache = null; state.data = {}; showLogin(''); });
+
+renderTabs();
+if (API_URL.indexOf('PASTE_') === 0) {
+  state.login = true; tabsEl.hidden = true;
+  bodyEl.textContent = '';
+  var nb = el('div', 'notice');
+  nb.appendChild(el('strong', null, 'لم يُضبط رابط Apps Script بعد'));
+  nb.appendChild(el('span', null, 'افتح ملف index.html وضع رابط النشر مكان PASTE_WEB_APP_URL_HERE.'));
+  bodyEl.appendChild(nb);
+} else if (savedPw()) loadAll(savedPw());
+else showLogin('');
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+</script>
+</body>
+</html>
